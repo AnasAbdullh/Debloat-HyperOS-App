@@ -1,24 +1,96 @@
 <resources>
     <string name="app_name">Debloat HyperOS</string>
     <string name="app_subtitle">Shizuku-powered · no root required</string>
-    <string name="status_connected">Connected</string>
-    <string name="status_disconnected">Disconnected</string>
-    <string name="search_placeholder">Search app name or package…</string>
-    <string name="tab_installed">Installed</string>
-    <string name="tab_removed">Removed</string>
-    <string name="tab_all">All</string>
-    <string name="select_all">Select All (%1$d/%2$d)</string>
-    <string name="action_uninstall">Uninstall</string>
-    <string name="action_restore">Restore</string>
-    <string name="chip_removed">Removed</string>
-    <string name="badge_sys">SYS</string>
-    <string name="badge_user">USER</string>
-    <string name="empty_installed">Nothing left to remove — everything here is already gone.</string>
-    <string name="empty_removed">No apps removed yet.</string>
-    <string name="empty_all">No preset apps loaded.</string>
+
+    <!-- Shizuku Status Pill & Guide -->
+    <string name="shizuku_connected">Connected</string>
+    <string name="shizuku_grant">Grant</string>
+    <string name="shizuku_stopped">Stopped</string>
+    <string name="shizuku_install">Install</string>
+    <string name="shizuku_guide_title">Shizuku Connection</string>
+    <string name="shizuku_status_connected_desc">Shizuku is active and authorized (UID 2000). You can uninstall, disable, enable, and restore packages.</string>
+    <string name="shizuku_status_grant_desc">Shizuku service is running, but permission has not been granted to Debloat HyperOS yet.</string>
+    <string name="shizuku_status_stopped_desc">Shizuku is installed but the background service is stopped. Start it via Wireless Debugging or ADB.</string>
+    <string name="shizuku_status_missing_desc">Shizuku is required for rootless system package management. Install Shizuku and start it via Wireless Debugging.</string>
+    <string name="shizuku_guide_step1">1. Enable Developer Options &amp; Wireless Debugging in HyperOS Settings.</string>
+    <string name="shizuku_guide_step2">2. Open Shizuku and pair via Wireless Debugging (or run ADB from PC).</string>
+    <string name="shizuku_guide_step3">3. Tap Start in Shizuku, then return here and grant permission.</string>
+    <string name="shizuku_open_app">Open Shizuku</string>
+    <string name="shizuku_get_app">Get Shizuku</string>
+    <string name="shizuku_grant_action">Grant Permission</string>
+
+    <!-- Search & Filter Chips -->
+    <string name="search_placeholder">Search apps or packages…</string>
     <string name="cd_search">Search</string>
     <string name="cd_clear">Clear</string>
     <string name="cd_refresh">Refresh from device</string>
+    <string name="cd_history">Operation history</string>
+    <string name="chip_all">All</string>
+    <string name="chip_safe">Safe</string>
+    <string name="chip_tracking">Tracking</string>
+    <string name="chip_xiaomi">Xiaomi</string>
+    <string name="chip_google">Google</string>
+    <string name="chip_user">User</string>
+    <string name="chip_unsafe">Unsafe</string>
+    <string name="clear_filters">Clear Filters</string>
+
+    <!-- Tabs -->
+    <string name="tab_installed">Installed</string>
+    <string name="tab_disabled">Disabled</string>
+    <string name="tab_removed">Removed</string>
+
+    <!-- Category Accordions & Selection -->
+    <string name="select_all_short">Select all</string>
+    <string name="cd_expand_category">Expand category</string>
+    <string name="cd_collapse_category">Collapse category</string>
+    <string name="selected_count">%1$d selected</string>
+    <string name="cd_clear_selection">Clear selection</string>
+
+    <!-- Actions -->
+    <string name="action_uninstall">Uninstall</string>
+    <string name="action_disable">Disable</string>
+    <string name="action_enable">Enable</string>
+    <string name="action_restore">Restore</string>
+    <string name="action_restore_existing">Restore (Install Existing)</string>
+
+    <!-- Semantic Safety & State Pills -->
+    <string name="safety_safe">Safe</string>
+    <string name="safety_caution">Caution</string>
+    <string name="safety_tracking">Tracking</string>
+    <string name="safety_expert">Expert</string>
+    <string name="safety_unsafe">Unsafe</string>
+    <string name="safety_unknown">Unknown</string>
+    <string name="state_installed">Installed</string>
+    <string name="state_disabled">Disabled</string>
+    <string name="state_removed">Removed</string>
+
+    <!-- Package Detail Bottom Sheet -->
+    <string name="safety_banner_recommended">Recommended • Safe to Remove</string>
+    <string name="safety_banner_advanced">Advanced • Minor Feature Impact</string>
+    <string name="safety_banner_expert">Expert • Core Integration</string>
+    <string name="safety_banner_unsafe">Unsafe • HyperOS Bootloop Risk</string>
+    <string name="safety_banner_unknown">Unknown • Not in Curated List</string>
+    <string name="detail_dependencies_label">Dependencies: %1$s</string>
+    <string name="detail_type_system">System</string>
+    <string name="detail_type_user">User</string>
+    <string name="detail_apk_path">APK Path</string>
+    <string name="cd_copy_package">Copy package name</string>
+    <string name="copied_package_toast">Copied %1$s</string>
+
+    <!-- Unsafe Warning Dialog -->
+    <string name="unsafe_dialog_title">High-Risk System Package</string>
+    <string name="unsafe_dialog_subtitle">Proceeding may cause a HyperOS bootloop or break critical system features:</string>
+    <string name="unsafe_dialog_confirm">Proceed Anyway</string>
+    <string name="dialog_confirm">Confirm</string>
+    <string name="dialog_cancel">Cancel</string>
+
+    <!-- Empty States -->
+    <string name="empty_installed">No installed packages found.</string>
+    <string name="empty_disabled">No disabled apps found.</string>
+    <string name="empty_removed">No removed apps yet.</string>
+    <string name="empty_filtered">No apps match your current search or filter.</string>
+
+    <!-- Settings & About -->
     <string name="action_settings">Settings</string>
     <string name="settings_title">Preferences</string>
     <string name="theme_section">Theme</string>
@@ -30,15 +102,51 @@
     <string name="lang_system">System Default</string>
     <string name="lang_ar">العربية</string>
     <string name="lang_en">English</string>
+    <string name="settings_about_section">About</string>
+    <string name="settings_version_label">Debloat HyperOS v2.0.0-alpha</string>
+    <string name="settings_developer_label">Developed by Anas Abdullah</string>
+    <string name="settings_github">GitHub</string>
+    <string name="settings_updates">Updates</string>
+    <string name="settings_no_internet">No internet connection. Please connect and try again.</string>
+    <string name="settings_latest_version">You are using the latest version!</string>
+    <string name="settings_update_failed">Failed to check for updates</string>
+    <string name="settings_new_update">New Update: %1$s</string>
+    <string name="settings_download">Download</string>
+    <string name="settings_later">Later</string>
+    <string name="settings_open_link_error">Could not open link</string>
+
+    <!-- History & Rollback -->
+    <string name="history_title">Operation History</string>
+    <string name="history_empty">No recorded operations yet.</string>
+    <string name="history_rollback_action">Rollback Session</string>
+    <string name="history_rolled_back_badge">Rolled Back</string>
+    <string name="history_session_summary">%1$d successful • %2$d total</string>
+    <string name="history_clear_title">Clear History</string>
+    <string name="history_clear_message">Are you sure you want to clear all recorded session history?</string>
+    <string name="rollback_dialog_title">Rollback Session</string>
+    <string name="rollback_dialog_message">This will invert all successful actions in this session (%1$d packages). Continue?</string>
+    <string name="rollback_success">Session rolled back successfully (%1$d restored)</string>
+
+    <!-- Profiles (JSON Export / Import) -->
+    <string name="profile_section">Debloat Profiles (JSON)</string>
+    <string name="profile_export">Export Profile</string>
+    <string name="profile_export_desc">Back up disabled &amp; uninstalled apps to JSON</string>
+    <string name="profile_import">Import Profile</string>
+    <string name="profile_import_desc">Restore debloat config from JSON file</string>
+    <string name="profile_no_modified_apps">No modified or uninstalled apps to export</string>
+    <string name="profile_export_success">Profile exported successfully</string>
+    <string name="profile_import_title">Import Profile Preview</string>
+    <string name="profile_import_ready_section">Ready to apply (%1$d)</string>
+    <string name="profile_import_already_section">Already in target state (%1$d)</string>
+    <string name="profile_import_missing_section">Not on this device (%1$d)</string>
+    <string name="profile_import_unsafe_warning">Warning: High-risk packages default to unchecked for bootloop safety.</string>
+    <string name="profile_import_apply_button">Apply Selected Actions</string>
+    <string name="profile_import_invalid_file">Invalid or corrupted profile JSON file</string>
+    <string name="profile_import_success">Profile applied successfully (%1$d actions executed)</string>
+
+    <!-- Exit Dialog -->
     <string name="exit_dialog_title">Exit App</string>
     <string name="exit_dialog_message">Are you sure you want to exit Debloat HyperOS?</string>
     <string name="exit_dialog_confirm">Exit</string>
     <string name="exit_dialog_cancel">Cancel</string>
-    <string name="confirm_uninstall_title">Confirm Uninstall</string>
-    <string name="confirm_restore_title">Confirm Restore</string>
-    <string name="confirm_uninstall_message">Are you sure you want to uninstall %1$d selected app(s)?</string>
-    <string name="confirm_restore_message">Are you sure you want to restore %1$d selected app(s)?</string>
-    <string name="sys_warning_message">⚠️ Warning: Some selected apps are system components. Removing them may cause unexpected behavior.</string>
-    <string name="dialog_confirm">Confirm</string>
-    <string name="dialog_cancel">Cancel</string>
 </resources>

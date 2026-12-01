@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,8 +22,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -30,7 +34,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
@@ -48,12 +51,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.debloat.hyperos.R
 import com.debloat.hyperos.data.AppLanguage
 import com.debloat.hyperos.data.AppUpdateInfo
 import com.debloat.hyperos.data.UpdateChecker
-import com.debloat.hyperos.ui.theme.AccentOrange
+import com.debloat.hyperos.ui.theme.DebloatTheme
 import com.debloat.hyperos.ui.theme.ThemeOption
 import kotlinx.coroutines.launch
 
@@ -64,8 +69,12 @@ fun SettingsBottomSheet(
     currentLanguage: AppLanguage,
     onThemeChange: (ThemeOption) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
+    onExportProfileClick: () -> Unit,
+    onImportProfileClick: () -> Unit,
+    onOpenHistoryClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colors = DebloatTheme.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -73,13 +82,13 @@ fun SettingsBottomSheet(
     var isCheckingUpdates by remember { mutableStateOf(false) }
     var updateInfoDialog by remember { mutableStateOf<AppUpdateInfo?>(null) }
 
-     fun isNetworkAvailable(ctx: Context): Boolean {
+    fun isNetworkAvailable(ctx: Context): Boolean {
         return try {
             val connectivityManager = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             val activeNetwork = connectivityManager?.activeNetwork ?: return false
             val capabilities = connectivityManager.getNetworkCapabilities(activeNetwork) ?: return false
             capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             false
         }
     }
@@ -87,8 +96,8 @@ fun SettingsBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        containerColor = colors.surfaceContainer,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
             modifier = Modifier
@@ -99,39 +108,40 @@ fun SettingsBottomSheet(
         ) {
             Text(
                 text = stringResource(R.string.settings_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface
+                color = colors.onSurfacePrimary,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // قسم المظهر
             Text(
                 text = stringResource(R.string.theme_section),
-                style = MaterialTheme.typography.labelLarge,
-                color = AccentOrange
+                color = colors.primaryAccent,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
             )
 
-            ThemeOptionItem(stringResource(R.string.theme_system), currentTheme == ThemeOption.SYSTEM) {
-                onThemeChange(ThemeOption.SYSTEM)
-            }
-            ThemeOptionItem(stringResource(R.string.theme_light), currentTheme == ThemeOption.LIGHT) {
-                onThemeChange(ThemeOption.LIGHT)
+            ThemeOptionItem(stringResource(R.string.theme_amoled), currentTheme == ThemeOption.AMOLED) {
+                onThemeChange(ThemeOption.AMOLED)
             }
             ThemeOptionItem(stringResource(R.string.theme_dark), currentTheme == ThemeOption.DARK) {
                 onThemeChange(ThemeOption.DARK)
             }
-            ThemeOptionItem(stringResource(R.string.theme_amoled), currentTheme == ThemeOption.AMOLED) {
-                onThemeChange(ThemeOption.AMOLED)
+            ThemeOptionItem(stringResource(R.string.theme_light), currentTheme == ThemeOption.LIGHT) {
+                onThemeChange(ThemeOption.LIGHT)
+            }
+            ThemeOptionItem(stringResource(R.string.theme_system), currentTheme == ThemeOption.SYSTEM) {
+                onThemeChange(ThemeOption.SYSTEM)
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // قسم اللغة
             Text(
                 text = stringResource(R.string.lang_section),
-                style = MaterialTheme.typography.labelLarge,
-                color = AccentOrange
+                color = colors.primaryAccent,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
             )
 
             ThemeOptionItem(stringResource(R.string.lang_system), currentLanguage == AppLanguage.SYSTEM) {
@@ -145,27 +155,114 @@ fun SettingsBottomSheet(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+            HorizontalDivider(color = colors.dividerSubtle)
             Spacer(modifier = Modifier.height(12.dp))
 
-            // قسم حول التطبيق (About)
             Text(
-                text = "About",
-                style = MaterialTheme.typography.labelLarge,
-                color = AccentOrange
+                text = stringResource(R.string.profile_section),
+                color = colors.primaryAccent,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onExportProfileClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp),
+                    shape = RoundedCornerShape(22.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Upload,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = colors.onSurfacePrimary
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.profile_export),
+                        color = colors.onSurfacePrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = onImportProfileClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp),
+                    shape = RoundedCornerShape(22.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Download,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = colors.onSurfacePrimary
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.profile_import),
+                        color = colors.onSurfacePrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedButton(
+                onClick = onOpenHistoryClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp),
+                shape = RoundedCornerShape(22.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.History,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = colors.primaryAccent
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.history_title),
+                    color = colors.primaryAccent,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(color = colors.dividerSubtle)
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Text(
+                text = stringResource(R.string.settings_about_section),
+                color = colors.primaryAccent,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Debloat HyperOS v1.0.0",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
+                text = stringResource(R.string.settings_version_label),
+                color = colors.onSurfacePrimary,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium
             )
             Text(
-                text = "Developed by Anas Abdullah",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                text = stringResource(R.string.settings_developer_label),
+                color = colors.onSurfaceSecondary,
+                fontSize = 13.sp
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -174,113 +271,134 @@ fun SettingsBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // زر المستودع على GitHub
                 OutlinedButton(
                     onClick = {
                         try {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/AnasAbdullh/Debloat-HyperOS")).apply {
+                            val intent = Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse("https://github.com/AnasAbdullh/Debloat-HyperOS-App")
+                            ).apply {
                                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             }
                             context.startActivity(intent)
-                        } catch (e: Exception) {
-                            Toast.makeText(context, "Could not open link", Toast.LENGTH_SHORT).show()
+                        } catch (_: Exception) {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.settings_open_link_error),
+                                Toast.LENGTH_SHORT
+                            ).show()
                         }
                     },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp)
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp),
+                    shape = RoundedCornerShape(22.dp)
                 ) {
                     Text(
-                        text = "GitHub",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        text = stringResource(R.string.settings_github),
+                        color = colors.onSurfacePrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
                     )
                 }
 
-                // زر فحص التحديثات
-                // زر فحص التحديثات
                 Button(
                     onClick = {
-                        try {
-                            if (!isNetworkAvailable(context)) {
-                                Toast.makeText(context, "No internet connection. Please connect and try again", Toast.LENGTH_SHORT).show()
-                                return@Button
-                            }
+                        if (!isNetworkAvailable(context)) {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.settings_no_internet),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            return@Button
+                        }
 
-                            scope.launch {
-                                isCheckingUpdates = true
-                                try {
-                                    val (hasUpdate, info) = UpdateChecker.checkForUpdates(context)
-                                    if (hasUpdate && info != null) {
-                                        updateInfoDialog = info
-                                    } else {
-                                        Toast.makeText(context, "You are using the latest version!", Toast.LENGTH_SHORT).show()
-                                    }
-                                } catch (e: Exception) {
-                                    android.util.Log.e("UpdateChecker", "Error checking update", e)
-                                    Toast.makeText(context, "Failed to check update: ${e.message}", Toast.LENGTH_SHORT).show()
-                                } finally {
-                                    isCheckingUpdates = false
+                        scope.launch {
+                            isCheckingUpdates = true
+                            try {
+                                val (hasUpdate, info) = UpdateChecker.checkForUpdates(context)
+                                if (hasUpdate && info != null) {
+                                    updateInfoDialog = info
+                                } else {
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.settings_latest_version),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
                                 }
+                            } catch (e: Exception) {
+                                Log.e("UpdateChecker", "Error checking update", e)
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.settings_update_failed),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } finally {
+                                isCheckingUpdates = false
                             }
-                        } catch (e: Exception) {
-                            android.util.Log.e("UpdateChecker", "Network check error", e)
-                            Toast.makeText(context, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
                         }
                     },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentOrange),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp),
+                    shape = RoundedCornerShape(22.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.primaryAccent,
+                        contentColor = colors.onPrimaryAccent
+                    ),
                     enabled = !isCheckingUpdates
                 ) {
                     if (isCheckingUpdates) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
-                            color = MaterialTheme.colorScheme.surface,
+                            color = colors.onPrimaryAccent,
                             strokeWidth = 2.dp
                         )
                     } else {
                         Icon(
-                            imageVector = Icons.Default.Refresh,
+                            imageVector = Icons.Rounded.Refresh,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Updates",
-                            style = MaterialTheme.typography.labelMedium
+                            text = stringResource(R.string.settings_updates),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
             }
+
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
 
-    // نافذة التحديث في حال توفر إصدار جديد
     updateInfoDialog?.let { updateInfo ->
         AlertDialog(
             onDismissRequest = { updateInfoDialog = null },
-            shape = RoundedCornerShape(16.dp),
-            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(20.dp),
+            containerColor = colors.surfaceContainer,
             icon = {
                 Icon(
-                    imageVector = Icons.Default.Info,
+                    imageVector = Icons.Rounded.Info,
                     contentDescription = null,
-                    tint = AccentOrange
+                    tint = colors.primaryAccent
                 )
             },
             title = {
                 Text(
-                    text = "New Update: ${updateInfo.latestVersionName}",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = stringResource(R.string.settings_new_update, updateInfo.latestVersionName),
+                    color = colors.onSurfacePrimary,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
                     text = updateInfo.releaseNotes,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = colors.onSurfaceSecondary,
+                    fontSize = 13.sp
                 )
             },
             confirmButton = {
@@ -291,21 +409,28 @@ fun SettingsBottomSheet(
                                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             }
                             context.startActivity(intent)
-                        } catch (e: Exception) {
-                            e.printStackTrace()
+                        } catch (_: Exception) {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.settings_open_link_error),
+                                Toast.LENGTH_SHORT
+                            ).show()
                         }
                         updateInfoDialog = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentOrange)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.primaryAccent,
+                        contentColor = colors.onPrimaryAccent
+                    )
                 ) {
-                    Text("Download")
+                    Text(stringResource(R.string.settings_download))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { updateInfoDialog = null }) {
                     Text(
-                        text = "Later",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = stringResource(R.string.settings_later),
+                        color = colors.onSurfaceSecondary
                     )
                 }
             }
@@ -319,6 +444,7 @@ private fun ThemeOptionItem(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = DebloatTheme.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -329,12 +455,12 @@ private fun ThemeOptionItem(
         RadioButton(
             selected = selected,
             onClick = onClick,
-            colors = RadioButtonDefaults.colors(selectedColor = AccentOrange)
+            colors = RadioButtonDefaults.colors(selectedColor = colors.primaryAccent)
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = colors.onSurfacePrimary,
+            fontSize = 15.sp,
             modifier = Modifier.padding(start = 8.dp)
         )
     }

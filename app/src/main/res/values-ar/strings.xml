@@ -2,24 +2,96 @@
 <resources>
     <string name="app_name">Debloat HyperOS</string>
     <string name="app_subtitle">مدعوم عبر Shizuku · بدون روت</string>
-    <string name="status_connected">متصل</string>
-    <string name="status_disconnected">غير متصل</string>
-    <string name="search_placeholder">ابحث باسم التطبيق أو الحزمة…</string>
-    <string name="tab_installed">المثبتة</string>
-    <string name="tab_removed">المحذوفة</string>
-    <string name="tab_all">الكل</string>
-    <string name="select_all">تحديد الكل (%1$d/%2$d)</string>
-    <string name="action_uninstall">إلغاء التثبيت</string>
-    <string name="action_restore">استعادة</string>
-    <string name="chip_removed">محذوف</string>
-    <string name="badge_sys">نظام</string>
-    <string name="badge_user">مستخدم</string>
-    <string name="empty_installed">لم يتبق أي تطبيق لحذفه — جميع التطبيقات هنا محذوفة بالفعل.</string>
-    <string name="empty_removed">لم يتم حذف أي تطبيق بعد.</string>
-    <string name="empty_all">لم يتم تحميل أي تطبيقات مسبقة.</string>
+
+    <!-- Shizuku Status Pill & Guide -->
+    <string name="shizuku_connected">متصل</string>
+    <string name="shizuku_grant">منح الإذن</string>
+    <string name="shizuku_stopped">متوقف</string>
+    <string name="shizuku_install">تثبيت</string>
+    <string name="shizuku_guide_title">اتصال Shizuku</string>
+    <string name="shizuku_status_connected_desc">خدمة Shizuku نشطة ومصرّح لها (UID 2000). يمكنك إزالة وتعطيل وتفعيل واستعادة التطبيقات.</string>
+    <string name="shizuku_status_grant_desc">خدمة Shizuku تعمل حالياً، ولكن لم يُمنح الإذن لتطبيق Debloat HyperOS بعد.</string>
+    <string name="shizuku_status_stopped_desc">تطبيق Shizuku مثبت ولكن الخدمة متوقفة. شغّلها عبر تصحيح الأخطاء اللاسلكي أو ADB.</string>
+    <string name="shizuku_status_missing_desc">تطبيق Shizuku مطلوب لإدارة حزم النظام بدون روت. ثبّت Shizuku وشغّله عبر تصحيح الأخطاء اللاسلكي.</string>
+    <string name="shizuku_guide_step1">1. فعّل خيارات المطور وتصحيح الأخطاء اللاسلكي من إعدادات HyperOS.</string>
+    <string name="shizuku_guide_step2">2. افتح تطبيق Shizuku وأكمل الاقتران عبر تصحيح الأخطاء اللاسلكي (أو ADB).</string>
+    <string name="shizuku_guide_step3">3. اضغط Start في Shizuku، ثم عد هنا وامنح الإذن.</string>
+    <string name="shizuku_open_app">فتح Shizuku</string>
+    <string name="shizuku_get_app">تنزيل Shizuku</string>
+    <string name="shizuku_grant_action">منح الإذن</string>
+
+    <!-- Search & Filter Chips -->
+    <string name="search_placeholder">ابحث بالتطبيق أو اسم الحزمة…</string>
     <string name="cd_search">بحث</string>
     <string name="cd_clear">مسح</string>
     <string name="cd_refresh">تحديث من الجهاز</string>
+    <string name="cd_history">سجل العمليات</string>
+    <string name="chip_all">الكل</string>
+    <string name="chip_safe">آمن</string>
+    <string name="chip_tracking">تتبع</string>
+    <string name="chip_xiaomi">شاومي</string>
+    <string name="chip_google">جوجل</string>
+    <string name="chip_user">المستخدم</string>
+    <string name="chip_unsafe">غير آمن</string>
+    <string name="clear_filters">مسح الفلاتر</string>
+
+    <!-- Tabs -->
+    <string name="tab_installed">المثبتة</string>
+    <string name="tab_disabled">المعطّلة</string>
+    <string name="tab_removed">المحذوفة</string>
+
+    <!-- Category Accordions & Selection -->
+    <string name="select_all_short">تحديد الكل</string>
+    <string name="cd_expand_category">توسيع القسم</string>
+    <string name="cd_collapse_category">طي القسم</string>
+    <string name="selected_count">تم تحديد %1$d</string>
+    <string name="cd_clear_selection">إلغاء التحديد</string>
+
+    <!-- Actions -->
+    <string name="action_uninstall">إزالة</string>
+    <string name="action_disable">تعطيل</string>
+    <string name="action_enable">تفعيل</string>
+    <string name="action_restore">استعادة</string>
+    <string name="action_restore_existing">استعادة (تثبيت الموجود)</string>
+
+    <!-- Semantic Safety & State Pills -->
+    <string name="safety_safe">آمن</string>
+    <string name="safety_caution">حذر</string>
+    <string name="safety_tracking">تتبع</string>
+    <string name="safety_expert">متقدم</string>
+    <string name="safety_unsafe">خطر</string>
+    <string name="safety_unknown">غير معروف</string>
+    <string name="state_installed">مثبت</string>
+    <string name="state_disabled">معطّل</string>
+    <string name="state_removed">محذوف</string>
+
+    <!-- Package Detail Bottom Sheet -->
+    <string name="safety_banner_recommended">موصى به • آمن للإزالة</string>
+    <string name="safety_banner_advanced">متوسط • قد يؤثر على ميزة ثانوية</string>
+    <string name="safety_banner_expert">متقدم • تكامل أساسي للنظام</string>
+    <string name="safety_banner_unsafe">خطر • احتمال حدوث حلقة إقلاع</string>
+    <string name="safety_banner_unknown">غير معروف • خارج القائمة المعتمدة</string>
+    <string name="detail_dependencies_label">الاعتماديات: %1$s</string>
+    <string name="detail_type_system">نظام</string>
+    <string name="detail_type_user">مستخدم</string>
+    <string name="detail_apk_path">مسار الحزمة</string>
+    <string name="cd_copy_package">نسخ اسم الحزمة</string>
+    <string name="copied_package_toast">تم نسخ %1$s</string>
+
+    <!-- Unsafe Warning Dialog -->
+    <string name="unsafe_dialog_title">تحذير: حزمة نظام حرجة</string>
+    <string name="unsafe_dialog_subtitle">المتابعة قد تسبب حلقة إقلاع (Bootloop) في HyperOS أو تعطل وظائف أساسية في النظام:</string>
+    <string name="unsafe_dialog_confirm">متابعة على مسؤوليتي</string>
+    <string name="dialog_confirm">تأكيد</string>
+    <string name="dialog_cancel">إلغاء</string>
+
+    <!-- Empty States -->
+    <string name="empty_installed">لا توجد تطبيقات مثبتة مطابقة.</string>
+    <string name="empty_disabled">لا توجد تطبيقات معطّلة.</string>
+    <string name="empty_removed">لم يتم حذف أي تطبيق بعد.</string>
+    <string name="empty_filtered">لا توجد تطبيقات تطابق البحث أو الفلتر الحالي.</string>
+
+    <!-- Settings & About -->
     <string name="action_settings">الإعدادات</string>
     <string name="settings_title">التفضيلات</string>
     <string name="theme_section">المظهر</string>
@@ -31,15 +103,51 @@
     <string name="lang_system">تلقائي (حسب النظام)</string>
     <string name="lang_ar">العربية</string>
     <string name="lang_en">English</string>
+    <string name="settings_about_section">حول التطبيق</string>
+    <string name="settings_version_label">Debloat HyperOS v2.0.0-alpha</string>
+    <string name="settings_developer_label">تطوير أنس عبدالله</string>
+    <string name="settings_github">GitHub</string>
+    <string name="settings_updates">التحديثات</string>
+    <string name="settings_no_internet">لا يوجد اتصال بالإنترنت. يرجى الاتصال والمحاولة مجدداً.</string>
+    <string name="settings_latest_version">أنت تستخدم أحدث إصدار!</string>
+    <string name="settings_update_failed">فشل التحقق من التحديثات</string>
+    <string name="settings_new_update">تحديث جديد: %1$s</string>
+    <string name="settings_download">تنزيل</string>
+    <string name="settings_later">لاحقاً</string>
+    <string name="settings_open_link_error">تعذر فتح الرابط</string>
+
+    <!-- History & Rollback -->
+    <string name="history_title">سجل العمليات</string>
+    <string name="history_empty">لا يوجد سجل عمليات حتى الآن.</string>
+    <string name="history_rollback_action">استرجاع الجلسة</string>
+    <string name="history_rolled_back_badge">تم الاسترجاع</string>
+    <string name="history_session_summary">%1$d ناجح • %2$d إجمالي</string>
+    <string name="history_clear_title">مسح السجل</string>
+    <string name="history_clear_message">هل أنت متأكد من مسح جميع سجلات العمليات؟</string>
+    <string name="rollback_dialog_title">استرجاع الجلسة</string>
+    <string name="rollback_dialog_message">سيتم إلغاء جميع العمليات الناجحة في هذه الجلسة (%1$d تطبيق). هل تريد المتابعة؟</string>
+    <string name="rollback_success">تم استرجاع الجلسة بنجاح (تمت استعادة %1$d)</string>
+
+    <!-- Profiles (JSON Export / Import) -->
+    <string name="profile_section">ملفات التكوين (JSON)</string>
+    <string name="profile_export">تصدير ملف التكوين</string>
+    <string name="profile_export_desc">نسخ احتياطي للتطبيقات المعطلة والمحذوفة إلى ملف JSON</string>
+    <string name="profile_import">استيراد ملف التكوين</string>
+    <string name="profile_import_desc">استعادة التكوين من ملف JSON</string>
+    <string name="profile_no_modified_apps">لا توجد تطبيقات معدلة أو محذوفة لتصديرها</string>
+    <string name="profile_export_success">تم تصدير ملف التكوين بنجاح</string>
+    <string name="profile_import_title">معاينة استيراد ملف التكوين</string>
+    <string name="profile_import_ready_section">جاهز للتطبيق (%1$d)</string>
+    <string name="profile_import_already_section">في الحالة المطلوبة بالفعل (%1$d)</string>
+    <string name="profile_import_missing_section">غير موجود بالهاتف (%1$d)</string>
+    <string name="profile_import_unsafe_warning">تحذير: الحزم الخطرة ملغاة التحديد افتراضياً لتجنب مشاكل الإقلاع.</string>
+    <string name="profile_import_apply_button">تطبيق العمليات المحددة</string>
+    <string name="profile_import_invalid_file">ملف تكوين JSON غير صالحة أو تالف</string>
+    <string name="profile_import_success">تم تطبيق التكوين بنجاح (تم تنفيذ %1$d عملية)</string>
+
+    <!-- Exit Dialog -->
     <string name="exit_dialog_title">الخروج من التطبيق</string>
     <string name="exit_dialog_message">هل أنت متأكد من رغبتك في الخروج من أداة تنظيف HyperOS؟</string>
     <string name="exit_dialog_confirm">خروج</string>
     <string name="exit_dialog_cancel">إلغاء</string>
-    <string name="confirm_uninstall_title">تأكيد إزالة التثبيت</string>
-    <string name="confirm_restore_title">تأكيد الاستعادة</string>
-    <string name="confirm_uninstall_message">هل أنت متأكد من رغبتك في إزالة تثبيت %1$d تطبيق محدد؟</string>
-    <string name="confirm_restore_message">هل أنت متأكد من رغبتك في استعادة %1$d تطبيق محدد؟</string>
-    <string name="sys_warning_message">⚠️ تحذير: بعض التطبيقات المحددة من تطبيقات النظام الأساسية، قد يؤثر تعطيلها على استقرار بعض الوظائف.</string>
-    <string name="dialog_confirm">تأكيد</string>
-    <string name="dialog_cancel">إلغاء</string>
 </resources>

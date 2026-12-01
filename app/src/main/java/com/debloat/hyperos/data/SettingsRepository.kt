@@ -19,7 +19,7 @@ class SettingsRepository(private val context: Context) {
     private val LANG_KEY = stringPreferencesKey("app_language")
 
     val themeOption: Flow<String> = context.dataStore.data.map { prefs ->
-        prefs[THEME_KEY] ?: "SYSTEM"
+        prefs[THEME_KEY] ?: "AMOLED"
     }
 
     val language: Flow<AppLanguage> = context.dataStore.data.map { prefs ->

@@ -1,5 +1,7 @@
 package com.debloat.hyperos.shizuku
 
+import android.content.Context
+import android.content.pm.PackageManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +21,7 @@ object ShizukuManager {
 
     private const val REQUEST_CODE = 5162
     private const val EXEC_TIMEOUT_MS = 15_000L
+    const val SHIZUKU_PACKAGE_NAME = "moe.shizuku.privileged.api"
 
     sealed class ConnectionState {
         data object Disconnected : ConnectionState()
@@ -45,7 +48,7 @@ object ShizukuManager {
         }
         permissionResultListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
             if (requestCode == REQUEST_CODE) {
-                _connectionState.value = if (grantResult == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                _connectionState.value = if (grantResult == PackageManager.PERMISSION_GRANTED) {
                     ConnectionState.PermissionGranted
                 } else {
                     ConnectionState.PermissionDenied
@@ -66,6 +69,15 @@ object ShizukuManager {
         permissionResultListener?.let { Shizuku.removeRequestPermissionResultListener(it) }
     }
 
+    fun isShizukuInstalled(context: Context): Boolean {
+        return try {
+            context.packageManager.getPackageInfo(SHIZUKU_PACKAGE_NAME, 0)
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
     fun isAvailable(): Boolean = try {
         Shizuku.pingBinder()
     } catch (_: Throwable) {
@@ -73,7 +85,7 @@ object ShizukuManager {
     }
 
     fun hasPermission(): Boolean = try {
-        isAvailable() && Shizuku.checkSelfPermission() == android.content.pm.PackageManager.PERMISSION_GRANTED
+        isAvailable() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
     } catch (_: Throwable) {
         false
     }
@@ -134,7 +146,6 @@ object ShizukuManager {
                 process.errorStream.bufferedReader().use(BufferedReader::readText)
             }
 
-            // انتظار انتهاء العملية بحد أقصى 15 ثانية لمنع تعليق التطبيق
             val exitCode = withTimeoutOrNull(EXEC_TIMEOUT_MS) {
                 process.waitFor()
             } ?: run {
@@ -154,7 +165,17 @@ object ShizukuManager {
     suspend fun getInstalledPackageNames(): Set<String> {
         val result = exec("pm list packages --user 0")
         if (!result.isSuccess) return emptySet()
-        return result.stdout.lineSequence()
+        return parsePackageListOutput(result.stdout)
+    }
+
+    suspend fun getDisabledPackageNames(): Set<String> {
+        val result = exec("pm list packages -d --user 0")
+        if (!result.isSuccess) return emptySet()
+        return parsePackageListOutput(result.stdout)
+    }
+
+    private fun parsePackageListOutput(stdout: String): Set<String> {
+        return stdout.lineSequence()
             .mapNotNull { line ->
                 val trimmed = line.trim()
                 if (trimmed.startsWith("package:")) trimmed.removePrefix("package:") else null
@@ -162,17 +183,40 @@ object ShizukuManager {
             .toSet()
     }
 
-    /** فحص سريع لسلامة تنفيذ أوامر Shizuku بالـ Reflection */
     suspend fun testShellExecution(): Boolean {
         val res = exec("echo ok")
         return res.isSuccess && res.stdout == "ok"
     }
 
     /** `pm uninstall --user 0 <package>` — user-scoped removal */
-    suspend fun uninstallPackage(packageName: String): ShellResult =
-        exec("pm uninstall --user 0 $packageName")
+    suspend fun uninstallPackage(packageName: String): ShellResult {
+        if (!com.debloat.hyperos.core.executor.PackageCommandUtils.isValidPackageName(packageName)) {
+            return ShellResult(-1, "", "Invalid package name: $packageName")
+        }
+        return exec("pm uninstall --user 0 $packageName")
+    }
+
+    /** `pm disable-user --user 0 <package>` — disables app for user 0 while keeping data/state */
+    suspend fun disablePackage(packageName: String): ShellResult {
+        if (!com.debloat.hyperos.core.executor.PackageCommandUtils.isValidPackageName(packageName)) {
+            return ShellResult(-1, "", "Invalid package name: $packageName")
+        }
+        return exec("pm disable-user --user 0 $packageName")
+    }
+
+    /** `pm enable <package>` — re-enables a disabled package */
+    suspend fun enablePackage(packageName: String): ShellResult {
+        if (!com.debloat.hyperos.core.executor.PackageCommandUtils.isValidPackageName(packageName)) {
+            return ShellResult(-1, "", "Invalid package name: $packageName")
+        }
+        return exec("pm enable $packageName")
+    }
 
     /** `cmd package install-existing <package>` — restores uninstalled-for-user app */
-    suspend fun restorePackage(packageName: String): ShellResult =
-        exec("cmd package install-existing $packageName")
+    suspend fun restorePackage(packageName: String): ShellResult {
+        if (!com.debloat.hyperos.core.executor.PackageCommandUtils.isValidPackageName(packageName)) {
+            return ShellResult(-1, "", "Invalid package name: $packageName")
+        }
+        return exec("cmd package install-existing $packageName")
+    }
 }

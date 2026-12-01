@@ -47,6 +47,9 @@ interface DebloatDao {
     @Query("UPDATE debloat_apps SET isSelected = :selected WHERE packageName = :packageName")
     suspend fun setSelected(packageName: String, selected: Boolean)
 
+    @Query("UPDATE debloat_apps SET isSelected = :selected WHERE packageName IN (:packageNames)")
+    suspend fun setSelectedForPackages(packageNames: List<String>, selected: Boolean)
+
     @Query("UPDATE debloat_apps SET isSelected = :selected WHERE category = :category")
     suspend fun setSelectedForCategory(category: String, selected: Boolean)
 
@@ -56,16 +59,27 @@ interface DebloatDao {
     // ---- State sync after Shizuku operations ----
 
     @Query(
-        "UPDATE debloat_apps SET isInstalled = :isInstalled, isRemovedByApp = :isRemovedByApp, " +
-                "isSelected = 0 WHERE packageName = :packageName"
+        "UPDATE debloat_apps SET isInstalled = :isInstalled, isDisabled = :isDisabled, " +
+            "isRemovedByApp = :isRemovedByApp, isSelected = 0 WHERE packageName = :packageName"
     )
-    suspend fun updateInstallState(packageName: String, isInstalled: Boolean, isRemovedByApp: Boolean)
+    suspend fun updateInstallState(
+        packageName: String,
+        isInstalled: Boolean,
+        isDisabled: Boolean,
+        isRemovedByApp: Boolean
+    )
 
     @Update
     suspend fun update(app: DebloatAppEntity)
 
     @Query(
-        "UPDATE debloat_apps SET isInstalled = :isInstalled, isRemovedByApp = :isRemovedByApp WHERE packageName = :packageName"
+        "UPDATE debloat_apps SET isInstalled = :isInstalled, isDisabled = :isDisabled, " +
+            "isRemovedByApp = :isRemovedByApp WHERE packageName = :packageName"
     )
-    suspend fun syncInstallState(packageName: String, isInstalled: Boolean, isRemovedByApp: Boolean)
+    suspend fun syncInstallState(
+        packageName: String,
+        isInstalled: Boolean,
+        isDisabled: Boolean,
+        isRemovedByApp: Boolean
+    )
 }

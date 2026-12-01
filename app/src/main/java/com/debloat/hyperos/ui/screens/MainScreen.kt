@@ -1,5 +1,10 @@
 package com.debloat.hyperos.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,32 +14,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,287 +41,283 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.debloat.hyperos.R
 import com.debloat.hyperos.data.AppLanguage
-import com.debloat.hyperos.ui.components.AppCard
-import com.debloat.hyperos.ui.components.BottomActionBar
-import com.debloat.hyperos.ui.components.CategorySectionHeader
-import com.debloat.hyperos.ui.components.HeaderCard
+import com.debloat.hyperos.ui.components.CollapsibleCategoryHeader
+import com.debloat.hyperos.ui.components.CompactTopBar
+import com.debloat.hyperos.ui.components.DebloatSearchBar
+import com.debloat.hyperos.ui.components.FilterChipBar
+import com.debloat.hyperos.ui.components.FloatingSelectionBar
+import com.debloat.hyperos.ui.components.PackageDetailBottomSheet
+import com.debloat.hyperos.ui.components.PackageListCard
+import com.debloat.hyperos.ui.components.ProfileImportSheet
 import com.debloat.hyperos.ui.components.SettingsBottomSheet
-import com.debloat.hyperos.ui.theme.AccentOrange
+import com.debloat.hyperos.ui.components.ShizukuGuideSheet
+import com.debloat.hyperos.ui.components.UnsafeWarningDialog
+import com.debloat.hyperos.ui.theme.DebloatTheme
 import com.debloat.hyperos.ui.theme.ThemeOption
 import com.debloat.hyperos.viewmodel.DebloatViewModel
 import com.debloat.hyperos.viewmodel.DebloatViewModelFactory
-import com.debloat.hyperos.viewmodel.FilterTab
+import com.debloat.hyperos.viewmodel.FilterChipType
+import com.debloat.hyperos.viewmodel.MainTab
+import com.debloat.hyperos.viewmodel.ShizukuStatus
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     viewModelFactory: DebloatViewModelFactory,
-    currentTheme: ThemeOption = ThemeOption.SYSTEM,
+    currentTheme: ThemeOption = ThemeOption.AMOLED,
     currentLanguage: AppLanguage = AppLanguage.SYSTEM,
     onThemeChange: (ThemeOption) -> Unit = {},
     onLanguageChange: (AppLanguage) -> Unit = {}
 ) {
     val viewModel: DebloatViewModel = viewModel(factory = viewModelFactory)
     val uiState by viewModel.uiState.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
-    var searchQuery by remember { mutableStateOf("") }
-    var showSettingsSheet by remember { mutableStateOf(false) }
+    val searchQuery by viewModel.searchQuery.collectAsState()
+    val historySessions by viewModel.historySessions.collectAsState()
+    val importPreviewState by viewModel.profileImportPreview.collectAsState()
 
+    val colors = DebloatTheme.colors
     val focusManager = LocalFocusManager.current
-    val keyboardController = LocalSoftwareKeyboardController.current
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    var showSettingsSheet by remember { mutableStateOf(false) }
+    var showShizukuGuide by remember { mutableStateOf(false) }
+    var showHistoryScreen by remember { mutableStateOf(false) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportProfile(uri)
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.parseProfileForImport(uri)
+        }
+    }
 
     LaunchedEffect(uiState.lastResultMessage) {
-        uiState.lastResultMessage?.let {
-            snackbarHostState.showSnackbar(it)
+        uiState.lastResultMessage?.let { message ->
+            snackbarHostState.showSnackbar(message)
             viewModel.consumeResultMessage()
         }
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = {
-            SnackbarHost(snackbarHostState) { data ->
-                androidx.compose.material3.Snackbar(
-                    snackbarData = data,
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.padding(16.dp)
-                )
+    if (showHistoryScreen) {
+        HistoryScreen(
+            sessions = historySessions,
+            onBack = { showHistoryScreen = false },
+            onRollbackSession = viewModel::rollbackSession,
+            onClearHistory = viewModel::clearHistory
+        )
+        return
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = colors.background,
+            snackbarHost = {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.padding(
+                        bottom = if (uiState.selectedCount > 0 || uiState.batchInProgress) 84.dp else 12.dp
+                    )
+                ) { data ->
+                    Snackbar(
+                        snackbarData = data,
+                        containerColor = colors.surfaceContainerHigh,
+                        contentColor = colors.onSurfacePrimary,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
+            },
+            topBar = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colors.background)
+                        .statusBarsPadding()
+                ) {
+                    CompactTopBar(
+                        shizukuStatus = uiState.shizukuStatus,
+                        onStatusPillClick = {
+                            focusManager.clearFocus()
+                            if (uiState.shizukuStatus == ShizukuStatus.GRANT_REQUIRED) {
+                                viewModel.requestShizukuPermission()
+                            } else {
+                                showShizukuGuide = true
+                            }
+                        },
+                        onRefreshClick = {
+                            focusManager.clearFocus()
+                            viewModel.refreshFromDevice()
+                        },
+                        onHistoryClick = {
+                            focusManager.clearFocus()
+                            showHistoryScreen = true
+                        },
+                        onSettingsClick = {
+                            focusManager.clearFocus()
+                            showSettingsSheet = true
+                        }
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    DebloatSearchBar(
+                        query = searchQuery,
+                        onQueryChange = viewModel::onSearchQueryChange
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    FilterChipBar(
+                        selectedChip = uiState.activeChip,
+                        onChipSelected = { chip ->
+                            focusManager.clearFocus()
+                            viewModel.setActiveChip(chip)
+                        }
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    MainTabRow(
+                        activeTab = uiState.activeTab,
+                        onTabSelected = { tab ->
+                            focusManager.clearFocus()
+                            viewModel.setActiveTab(tab)
+                        }
+                    )
+                }
             }
-        },
-        topBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-            ) {
-                HeaderCard(
-                    shizukuConnected = uiState.shizukuConnected,
-                    shizukuPermissionGranted = uiState.shizukuPermissionGranted,
-                    onRequestPermission = viewModel::requestShizukuPermission
+        ) { innerPadding ->
+            if (uiState.isLoading) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = colors.primaryAccent)
+                }
+            } else if (uiState.groups.isEmpty()) {
+                val hasFilters = searchQuery.isNotBlank() || uiState.activeChip != FilterChipType.ALL
+                EmptyPackageState(
+                    activeTab = uiState.activeTab,
+                    hasActiveFilters = hasFilters,
+                    onClearFilters = viewModel::clearFilters,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
                 )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .pointerInput(Unit) {
+                            detectTapGestures(onTap = { focusManager.clearFocus() })
+                        },
+                    contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp)
+                ) {
+                    uiState.groups.forEach { group ->
+                        item(
+                            key = "header_${group.category}",
+                            contentType = "category_header"
+                        ) {
+                            CollapsibleCategoryHeader(
+                                group = group,
+                                onToggleExpand = {
+                                    viewModel.toggleCategoryExpanded(group.category)
+                                },
+                                onSelectAllToggle = { selected ->
+                                    viewModel.toggleCategoryVisibleSelection(
+                                        packageNames = group.apps.map { it.packageName },
+                                        selected = selected
+                                    )
+                                }
+                            )
+                        }
 
-                Spacer(modifier = Modifier.padding(top = 8.dp))
-
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        color = MaterialTheme.colorScheme.onSurface
-                    ),
-                    placeholder = {
-                        Text(
-                            text = stringResource(R.string.search_placeholder),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = stringResource(R.string.cd_search),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = {
-                                searchQuery = ""
-                                focusManager.clearFocus()
-                            }) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.cd_clear),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        if (group.isExpanded) {
+                            items(
+                                items = group.apps,
+                                key = { it.packageName },
+                                contentType = { "package_card" }
+                            ) { item ->
+                                PackageListCard(
+                                    item = item,
+                                    onCardClick = {
+                                        focusManager.clearFocus()
+                                        viewModel.openPackageDetail(item)
+                                    },
+                                    onSelectedChange = { selected ->
+                                        viewModel.toggleAppSelection(item.packageName, selected)
+                                    }
                                 )
                             }
                         }
-                    },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        imeAction = ImeAction.Search
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onSearch = {
-                            keyboardController?.hide()
-                            focusManager.clearFocus()
-                        }
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        focusedBorderColor = AccentOrange,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-                        cursorColor = AccentOrange
-                    )
-                )
-
-                Spacer(modifier = Modifier.padding(top = 4.dp))
-
-                FilterTabRow(
-                    current = uiState.filterTab,
-                    onSelect = {
-                        focusManager.clearFocus()
-                        viewModel.setFilterTab(it)
-                    },
-                    onRefresh = {
-                        focusManager.clearFocus()
-                        viewModel.refreshFromDevice()
-                    },
-                    onOpenSettings = {
-                        focusManager.clearFocus()
-                        showSettingsSheet = true
-                    }
-                )
-            }
-        },
-        bottomBar = {
-            BottomActionBar(
-                filterTab = uiState.filterTab,
-                selectedCount = uiState.selectedCount,
-                installedSelectedCount = uiState.installedSelectedCount, // أضف هذا السطر
-                removedSelectedCount = uiState.removedSelectedCount,     // وأضف هذا السطر
-                batchInProgress = uiState.batchInProgress,
-                batchLabel = uiState.batchProgressLabel,
-                batchCompleted = uiState.batchProgressCompleted,
-                batchTotal = uiState.batchProgressTotal,
-                onActionClick = {
-                    focusManager.clearFocus()
-                    viewModel.runBatchAction()
-                }
-            )
-        }
-    ) { padding ->
-        if (uiState.isLoading) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(color = AccentOrange)
-            }
-            return@Scaffold
-        }
-
-        val filteredGroups = remember(uiState.groups, searchQuery) {
-            if (searchQuery.isBlank()) {
-                uiState.groups
-            } else {
-                uiState.groups.map { group ->
-                    group.copy(
-                        apps = group.apps.filter { app ->
-                            app.name.contains(searchQuery, ignoreCase = true) ||
-                                    app.packageName.contains(searchQuery, ignoreCase = true)
-                        }
-                    )
-                }
-            }
-        }
-
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .pointerInput(Unit) {
-                    detectTapGestures(onTap = { focusManager.clearFocus() })
-                },
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            if (uiState.filterTab == FilterTab.INSTALLED) {
-                val allInstalledApps = filteredGroups.flatMap { it.apps }
-                val isAllSelected = allInstalledApps.isNotEmpty() && allInstalledApps.all { it.isSelected }
-
-                if (allInstalledApps.isNotEmpty()) {
-                    item(key = "select_all_installed_header") {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    R.string.select_all,
-                                    allInstalledApps.count { it.isSelected },
-                                    allInstalledApps.size
-                                ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                            Checkbox(
-                                checked = isAllSelected,
-                                onCheckedChange = { checked: Boolean ->
-                                    allInstalledApps.forEach { app ->
-                                        viewModel.toggleAppSelection(app.packageName, checked)
-                                    }
-                                },
-                                colors = CheckboxDefaults.colors(
-                                    checkedColor = AccentOrange,
-                                    uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                    checkmarkColor = MaterialTheme.colorScheme.surface
-                                )
-                            )
-                        }
-                    }
-                }
-
-                items(allInstalledApps, key = { it.packageName }) { app ->
-                    AppCard(
-                        app = app,
-                        onSelectedChange = { selected ->
-                            viewModel.toggleAppSelection(app.packageName, selected)
-                        }
-                    )
-                }
-            } else {
-                filteredGroups.forEach { group ->
-                    if (group.apps.isNotEmpty()) {
-                        val allSelected = group.apps.all { it.isSelected }
-
-                        item(key = "header_${group.category}") {
-                            CategorySectionHeader(
-                                group = group,
-                                allSelected = allSelected,
-                                onSelectAllToggle = { selected ->
-                                    viewModel.toggleCategorySelection(group.category, selected)
-                                }
-                            )
-                        }
-
-                        items(group.apps, key = { it.packageName }) { app ->
-                            AppCard(
-                                app = app,
-                                onSelectedChange = { selected ->
-                                    viewModel.toggleAppSelection(app.packageName, selected)
-                                }
-                            )
-                        }
                     }
                 }
             }
-
-            if (filteredGroups.all { it.apps.isEmpty() }) {
-                item {
-                    EmptyState(tab = uiState.filterTab)
-                }
-            }
         }
+
+        FloatingSelectionBar(
+            activeTab = uiState.activeTab,
+            selectedCount = uiState.selectedCount,
+            batchInProgress = uiState.batchInProgress,
+            batchLabel = uiState.batchProgressLabel,
+            batchCompleted = uiState.batchProgressCompleted,
+            batchTotal = uiState.batchProgressTotal,
+            onClearSelection = viewModel::clearSelection,
+            onActionClick = viewModel::requestBatchAction,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
+    }
+
+    uiState.inspectedPackage?.let { detail ->
+        PackageDetailBottomSheet(
+            detail = detail,
+            onDismiss = viewModel::dismissPackageDetail,
+            onActionClick = { action ->
+                viewModel.requestSinglePackageAction(detail.packageName, action)
+            }
+        )
+    }
+
+    uiState.unsafeConfirmation?.let { request ->
+        UnsafeWarningDialog(
+            request = request,
+            onConfirm = viewModel::confirmUnsafeAction,
+            onDismiss = viewModel::dismissUnsafeConfirmation
+        )
+    }
+
+    importPreviewState?.let { preview ->
+        ProfileImportSheet(
+            previewState = preview,
+            onApply = viewModel::applyImportedProfile,
+            onDismiss = viewModel::dismissImportPreview
+        )
+    }
+
+    if (showShizukuGuide) {
+        ShizukuGuideSheet(
+            status = uiState.shizukuStatus,
+            onRequestPermission = viewModel::requestShizukuPermission,
+            onDismiss = { showShizukuGuide = false }
+        )
     }
 
     if (showSettingsSheet) {
@@ -342,87 +332,126 @@ fun MainScreen(
                 onLanguageChange(it)
                 showSettingsSheet = false
             },
+            onExportProfileClick = {
+                showSettingsSheet = false
+                exportLauncher.launch("debloat_profile_${System.currentTimeMillis()}.json")
+            },
+            onImportProfileClick = {
+                showSettingsSheet = false
+                importLauncher.launch(arrayOf("application/json"))
+            },
+            onOpenHistoryClick = {
+                showSettingsSheet = false
+                showHistoryScreen = true
+            },
             onDismiss = { showSettingsSheet = false }
         )
     }
 }
 
 @Composable
-private fun FilterTabRow(
-    current: FilterTab,
-    onSelect: (FilterTab) -> Unit,
-    onRefresh: () -> Unit,
-    onOpenSettings: () -> Unit
+private fun MainTabRow(
+    activeTab: MainTab,
+    onTabSelected: (MainTab) -> Unit
 ) {
+    val colors = DebloatTheme.colors
     val tabs = listOf(
-        FilterTab.INSTALLED to stringResource(R.string.tab_installed),
-        FilterTab.REMOVED to stringResource(R.string.tab_removed),
-        FilterTab.ALL to stringResource(R.string.tab_all)
+        MainTab.INSTALLED to R.string.tab_installed,
+        MainTab.DISABLED to R.string.tab_disabled,
+        MainTab.REMOVED to R.string.tab_removed
     )
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        TabRow(
-            selectedTabIndex = tabs.indexOfFirst { it.first == current },
-            containerColor = MaterialTheme.colorScheme.background,
-            contentColor = AccentOrange,
-            divider = {}, // إزالة الخط الرمادي الطويل لتوحيد مظهر الشريط
-            modifier = Modifier.weight(1f)
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            tabs.forEach { (tab, label) ->
-                val isSelected = current == tab
-                Tab(
-                    selected = isSelected,
-                    onClick = { onSelect(tab) },
-                    selectedContentColor = AccentOrange,
-                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    text = {
-                        Text(
-                            text = label,
-                            maxLines = 1,
-                            softWrap = false,
-                            style = MaterialTheme.typography.labelMedium, // استخدام labelMedium بدلاً من titleSmall لتوفير المساحة
-                            color = if (isSelected) AccentOrange else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                )
+            tabs.forEach { (tab, labelRes) ->
+                val selected = activeTab == tab
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onTabSelected(tab) }
+                        .padding(top = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        color = if (selected) colors.primaryAccent else colors.onSurfaceSecondary,
+                        fontSize = 14.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .width(36.dp)
+                            .height(3.dp)
+                            .background(
+                                color = if (selected) colors.primaryAccent else androidx.compose.ui.graphics.Color.Transparent,
+                                shape = RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)
+                            )
+                    )
+                }
             }
         }
-        IconButton(onClick = onRefresh) {
-            Icon(
-                imageVector = Icons.Filled.Refresh,
-                contentDescription = stringResource(R.string.cd_refresh),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        IconButton(onClick = onOpenSettings) {
-            Icon(
-                imageVector = Icons.Filled.Settings,
-                contentDescription = stringResource(R.string.action_settings),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        HorizontalDivider(
+            thickness = 0.5.dp,
+            color = colors.dividerSubtle
+        )
     }
 }
 
 @Composable
-private fun EmptyState(tab: FilterTab) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(top = 64.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        val message = when (tab) {
-            FilterTab.INSTALLED -> stringResource(R.string.empty_installed)
-            FilterTab.REMOVED -> stringResource(R.string.empty_removed)
-            FilterTab.ALL -> stringResource(R.string.empty_all)
+private fun EmptyPackageState(
+    activeTab: MainTab,
+    hasActiveFilters: Boolean,
+    onClearFilters: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = DebloatTheme.colors
+    val messageRes = if (hasActiveFilters) {
+        R.string.empty_filtered
+    } else {
+        when (activeTab) {
+            MainTab.INSTALLED -> R.string.empty_installed
+            MainTab.DISABLED -> R.string.empty_disabled
+            MainTab.REMOVED -> R.string.empty_removed
         }
+    }
+
+    Column(
+        modifier = modifier.padding(horizontal = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
         Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            text = stringResource(messageRes),
+            color = colors.onSurfaceSecondary,
+            fontSize = 14.sp,
+            textAlign = TextAlign.Center
         )
+
+        if (hasActiveFilters) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(
+                onClick = onClearFilters,
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, colors.primaryAccent),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.primaryAccentContainer,
+                    contentColor = colors.primaryAccentText
+                )
+            ) {
+                Text(
+                    text = stringResource(R.string.clear_filters),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
     }
 }

@@ -10,8 +10,9 @@ data class DebloatAppEntity(
     val category: String,
     val manufacturer: String = "Xiaomi",
     val isInstalled: Boolean,
+    val isDisabled: Boolean = false,
     val isRemovedByApp: Boolean = false,
     val isSelected: Boolean = false,
-    val isSystemApp: Boolean = true
-
-  )
+    val isSystemApp: Boolean = true,
+    val isPreset: Boolean = true
+)

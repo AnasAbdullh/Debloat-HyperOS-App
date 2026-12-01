@@ -2,6 +2,8 @@ package com.debloat.hyperos
 
 import android.content.res.Configuration
 import android.os.Bundle
+import android.text.TextUtils
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -9,7 +11,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,14 +25,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.debloat.hyperos.data.AppLanguage
 import com.debloat.hyperos.data.SettingsRepository
+import com.debloat.hyperos.shizuku.ShizukuManager
 import com.debloat.hyperos.ui.screens.MainScreen
-import com.debloat.hyperos.ui.theme.AccentOrange
 import com.debloat.hyperos.ui.theme.DebloatHyperOSTheme
+import com.debloat.hyperos.ui.theme.DebloatTheme
 import com.debloat.hyperos.ui.theme.ThemeOption
 import com.debloat.hyperos.viewmodel.DebloatViewModelFactory
 import kotlinx.coroutines.launch
@@ -44,14 +47,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val app = application as DebloatApp
-        val viewModelFactory = DebloatViewModelFactory(app.repository)
+        val viewModelFactory = DebloatViewModelFactory(application, app.repository)
 
         setContent {
             val context = LocalContext.current
             val settingsRepo = remember { SettingsRepository(context) }
             val scope = rememberCoroutineScope()
 
-            val rawTheme by settingsRepo.themeOption.collectAsState(initial = "SYSTEM")
+            val rawTheme by settingsRepo.themeOption.collectAsState(initial = ThemeOption.AMOLED.name)
             val currentLanguage by settingsRepo.language.collectAsState(initial = AppLanguage.SYSTEM)
 
             var showExitDialog by remember { mutableStateOf(false) }
@@ -59,17 +62,16 @@ class MainActivity : ComponentActivity() {
             val currentTheme = when (rawTheme) {
                 ThemeOption.LIGHT.name -> ThemeOption.LIGHT
                 ThemeOption.DARK.name -> ThemeOption.DARK
-                ThemeOption.AMOLED.name -> ThemeOption.AMOLED
-                else -> ThemeOption.SYSTEM
+                ThemeOption.SYSTEM.name -> ThemeOption.SYSTEM
+                else -> ThemeOption.AMOLED
             }
 
-            // تطبيق لغة التطبيق واتجاه الواجهة ديناميكياً
             val (locale, layoutDirection) = when (currentLanguage) {
                 AppLanguage.ARABIC -> Locale("ar") to LayoutDirection.Rtl
                 AppLanguage.ENGLISH -> Locale("en") to LayoutDirection.Ltr
                 AppLanguage.SYSTEM -> {
-                    val systemLocale = java.util.Locale.getDefault()
-                    val isRtl = android.text.TextUtils.getLayoutDirectionFromLocale(systemLocale) == android.view.View.LAYOUT_DIRECTION_RTL
+                    val systemLocale = Locale.getDefault()
+                    val isRtl = TextUtils.getLayoutDirectionFromLocale(systemLocale) == View.LAYOUT_DIRECTION_RTL
                     systemLocale to (if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr)
                 }
             }
@@ -91,9 +93,10 @@ class MainActivity : ComponentActivity() {
                 LocalLayoutDirection provides layoutDirection
             ) {
                 DebloatHyperOSTheme(themeOption = currentTheme) {
+                    val colors = DebloatTheme.colors
                     Surface(
                         modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.background
+                        color = colors.background
                     ) {
                         BackHandler {
                             showExitDialog = true
@@ -117,13 +120,16 @@ class MainActivity : ComponentActivity() {
                                 title = {
                                     Text(
                                         text = localizedContext.getString(R.string.exit_dialog_title),
-                                        style = MaterialTheme.typography.titleLarge
+                                        color = colors.onSurfacePrimary,
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold
                                     )
                                 },
                                 text = {
                                     Text(
                                         text = localizedContext.getString(R.string.exit_dialog_message),
-                                        style = MaterialTheme.typography.bodyMedium
+                                        color = colors.onSurfaceSecondary,
+                                        fontSize = 14.sp
                                     )
                                 },
                                 confirmButton = {
@@ -135,7 +141,8 @@ class MainActivity : ComponentActivity() {
                                     ) {
                                         Text(
                                             text = localizedContext.getString(R.string.exit_dialog_confirm),
-                                            color = AccentOrange
+                                            color = colors.primaryAccent,
+                                            fontWeight = FontWeight.SemiBold
                                         )
                                     }
                                 },
@@ -143,12 +150,12 @@ class MainActivity : ComponentActivity() {
                                     TextButton(onClick = { showExitDialog = false }) {
                                         Text(
                                             text = localizedContext.getString(R.string.exit_dialog_cancel),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = colors.onSurfaceSecondary
                                         )
                                     }
                                 },
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                shape = RoundedCornerShape(16.dp)
+                                containerColor = colors.surfaceContainer,
+                                shape = RoundedCornerShape(24.dp)
                             )
                         }
                     }
@@ -159,6 +166,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        com.debloat.hyperos.shizuku.ShizukuManager.refreshConnectionState()
+        ShizukuManager.refreshConnectionState()
     }
 }

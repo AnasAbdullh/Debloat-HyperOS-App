@@ -5,9 +5,9 @@
 -keep interface rikka.shizuku.** { *; }
 -keep class moe.shizuku.server.** { *; }
 -keepclassmembers class * implements rikka.shizuku.Shizuku$* { *; }
+-keep class * extends android.os.IInterface { *; }
+-keep class com.debloat.hyperos.core.executor.** { *; }
 -dontwarn rikka.shizuku.**
-
-# ضمان حماية ميثود newProcess المستدعاة عبر getDeclaredMethod
 
 # ----------------------------------------------------
 # Room Database, Entities & DAOs
@@ -23,16 +23,19 @@
 # ----------------------------------------------------
 -keepattributes *Annotation*, InnerClasses, Signature
 
-# Presets Models
+# Presets & Profile Models Serialization
 -keepclasseswithmembers class com.debloat.hyperos.data.PresetRoot { *; }
 -keepclasseswithmembers class com.debloat.hyperos.data.PresetCategory { *; }
 -keepclasseswithmembers class com.debloat.hyperos.data.PresetApp { *; }
+-keep class com.debloat.hyperos.data.profile.** { *; }
 -keep,includedescriptorclasses class com.debloat.hyperos.data.**$$serializer { *; }
+-keep,includedescriptorclasses class com.debloat.hyperos.data.profile.**$$serializer { *; }
 
-# حماية أي Data Class مستخدم في التحديثات (UpdateChecker)
 -keepclassmembers class * {
     @kotlinx.serialization.Serializable <fields>;
 }
+-keep class com.debloat.hyperos.core.safety.SafetyLevel { *; }
+-keep class com.debloat.hyperos.core.safety.SafetyLevel$$serializer { *; }
 
 # ----------------------------------------------------
 # Coroutines & Flow Internals
